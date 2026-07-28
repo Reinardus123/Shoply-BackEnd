@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+
+# Uploads
+src/uploads/
+
+# Category Uploads
+src/categoryuploads/
