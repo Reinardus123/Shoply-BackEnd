@@ -1,6 +1,8 @@
 import db from "../config/db.js";
 
-export async function getAllProducts(userid){
+export async function getAllProducts(userid, category, limit, page ){
+
+    const offset = (page-1) * limit;
 
     const result = await db.query(`
 
@@ -24,12 +26,36 @@ export async function getAllProducts(userid){
             left join wishlist w
                 on p.productid = w.productid
                 and w.userid = $1
-            where p.status = 'Active'
+            where p.status = 'Active' 
+                and ($2 = 'All' or c.categoryname = $2)
+            order by p.productid
+            limit $3
+            offset $4
         `,
-        [userid]
+        [userid, category, limit, offset]
     );
 
-        return result.rows;
+    const countResult = await db.query(
+        `
+        select count(*) as total
+        from products p
+        join categories c 
+        on p.categoryid = c.categoryid
+
+        where 
+            p.status = 'Active'
+            and ($1 = 'All' or c.categoryname= $1)
+        `,[category]
+    );
+    const totalProducts = Number (countResult.rows[0].total);
+
+    return {
+        products: result.rows,
+        totalProducts,
+        totalPage: Math.ceil(totalProducts /  limit),
+        currentPage: page
+    };
+        
 }   
 
 export async function ProductById(productid){
